@@ -43,23 +43,33 @@ def gated(ldir: Path, name: str) -> str | None:
 
 
 def commands_with_output(text: str) -> list[str]:
-    """出力が書かれているコマンドの一覧。"""
-    out, command, waiting = [], None, False
+    """出力が書かれているコマンドの一覧。出力は「出力:」と同じ行か、直後のコードブロックの中だけを数える。"""
+    out, command, state = [], None, ""  # state: "" / "open" (出力: の直後) / "fence" (コードブロックの中)
     for line in text.splitlines():
+        s = line.strip()
+        if state == "fence":
+            if s.startswith("```"):
+                command, state = None, ""
+            elif s and command:
+                out.append(command)
+                command = None
+            continue
+        if state == "open":
+            if s.startswith("```"):
+                state = "fence"
+                continue
+            if not s:
+                continue
+            state = ""
         c, o = COMMAND_RE.match(line), OUTPUT_RE.match(line)
         if c:
-            command, waiting = c.group(1).strip().strip("`").strip(), False
+            command = c.group(1).strip().strip("`").strip()
         elif o and command:
             if o.group(1).strip().strip("`"):
                 out.append(command)
                 command = None
             else:
-                waiting = True
-        elif waiting:
-            s = line.strip()
-            if s and not s.startswith("```"):
-                out.append(command)
-                command, waiting = None, False
+                state = "open"
     return out
 
 

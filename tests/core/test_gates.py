@@ -56,7 +56,8 @@ class EvidenceTest(GateBase):
         self.assert_closed("movie.mp4")
 
     def test_no_evidence_is_rejected(self):
-        # 解像度と尺の数値を報告に書いただけで受け入れた
+        # 数値を報告に書いただけで、確かめた記録がないまま受け入れようとした
+        # (記録に `ffprobe movie.mp4` と出力があれば通る。確かめ方の良し悪しは判定できない)
         self.task()
         self.artifact()
         self.assert_closed("証拠のファイルがありません")
@@ -92,6 +93,12 @@ class EvidenceTest(GateBase):
     def test_missing_artifact_line(self):
         self.task(how="見る")
         self.assert_closed("受け取るもの")
+
+    def test_empty_output_followed_by_note_is_rejected(self):
+        # 手順書の3行の型のまま、出力を書かなかった
+        text = "- コマンド: a\n- 出力:\n- 見て分かったこと: よい\n"
+        self.assertEqual(gates.commands_with_output(text), [])
+        self.assertEqual(gates.commands_with_output("コマンド: a\n出力:\n```\n```\nあとの行\n"), [])
 
     def test_output_in_code_block(self):
         self.assertEqual(gates.commands_with_output("コマンド: a\n出力:\n```\nok\n```\n"), ["a"])
