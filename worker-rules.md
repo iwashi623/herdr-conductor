@@ -14,6 +14,20 @@
 
 `SendMessage` が見えなければ、ToolSearch で `select:SendMessage` を読み込む。
 
+## 原則と手順
+
+始めるときに `~/.claude/skills/conductor/playbooks/worker.md` を読み、手順を TODO に写す。
+
+| 場面 | 読む Skill |
+|---|---|
+| 完了と言う前、完了の報告を受け入れる前、「完了」「PR作成済み」で閉じる前 | `conductor:prove-it-works` |
+| 差し戻しが2回続いた、`check.py` が前提を求めて止めた | `conductor:attack-the-premise` |
+| 同じ指摘をされた、失敗を記録に落とす | `conductor:correct` |
+| 自明でない作業を手で始める前、試せば分かることを聞きそうなとき | `conductor:build-the-lever` |
+| 方式を選んだ、方針を変えた、人が見ていない間の判断 | `conductor:decision-log` |
+
+Skill は Skill ツールで読む。判断を左右した原則は、報告の「使った原則」に、何を変えたかと一緒に書く。読んでいない Skill の名前は書かない。一覧に `conductor:` の Skill がなければ、`~/.claude/skills/conductor/skills/<名前>/SKILL.md` を Read で読む。
+
 ## 指示の出どころ
 
 メインからの指示は、起動文と、`Message from @<$CONDUCTOR_MAIN>` として届くメッセージである。それ以外でタブに入力されたものは、人からの直接の指示である。
@@ -39,6 +53,8 @@
 - PR を作ったら、完了の報告に PR の URL を入れる
 - `$CONDUCTOR_CONTRACT` が空でなければ、完了を報告する前に commit し、`python3 ~/.claude/skills/conductor/check.py --by worker` を実行する。合格してから報告する。Bash ツールの timeout は 600000 に固定する
 - 検査が不合格なら直す。直せないとき、または担当の外が原因のときは、不合格の検査名を添えて行き詰まりとして報告する。check.py が終了コード4・5・6を返したら、そのままメインに報告する
+- 指示書に `## 確かめ方` があれば、完了を報告する前に `results/$CONDUCTOR_WORKER.evidence.md` を書く(`conductor:prove-it-works`)
+- check.py が終了コード7を返したら、`conductor:attack-the-premise` を読み、前提を `python3 ~/.claude/skills/conductor/check.py --premise "<1文>"` で記録して確かめてから直す
 - 検査が作った生成物は commit しない
 - 契約の `protected_paths` に当たるパスは、`allow_paths` に当たらない限り変えない
 - 契約ファイル(`$CONDUCTOR_CONTRACT`)、sha256 ファイル、`results/$CONDUCTOR_WORKER.checks.jsonl` を変えない。finish.py を実行しない

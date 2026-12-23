@@ -55,6 +55,19 @@ class CheckCliTest(CheckEnvTest):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.records()[-1]["by"], "worker")
 
+    def test_premise_gate_exit_7_then_passes(self):
+        self.write_contract()
+        (self.ldir / "tasks" / f"{NAME}.md").write_text("## 確かめ方\n- 受け取るもの: なし\n", encoding="utf-8")
+        for i in range(2):
+            self.commit(f"g{i}")
+            self.assertEqual(self.run_cli("--reject", "足りない").returncode, 1)
+        r = self.run_cli()
+        self.assertEqual(r.returncode, 7, r.stderr)
+        self.assertIn("前提", r.stderr)
+        r = self.run_cli("--premise", "記録の書き込みが遅れているだけだと考えていた")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.run_cli().returncode, 0)
+
     def test_worker_forbidden_options(self):
         self.write_contract()
         env = self.env(CONDUCTOR_ROLE="worker")

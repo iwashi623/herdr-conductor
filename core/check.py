@@ -9,6 +9,7 @@ import time
 import uuid
 from pathlib import Path
 
+from core import gates
 from core.contract import load_contract, match_protected
 from core.errors import ConductorError, ContractMismatch, ContractMissing
 from core.gitutil import git
@@ -303,6 +304,7 @@ def run(ldir: Path, root: Path, name: str, by: str) -> tuple[int, dict]:
         warnings = reap_orphans(results / f"{name}.checks.pgid")
         contract = load_contract(ldir, name)
         wt = _worktree(root, name)
+        gates.require_premise(ldir, name, read_records(ldir, name))
         head, dirty = worktree_state(wt, results)
         if by == "main":
             tree = _git_out(wt, "rev-parse", "HEAD^{tree}").strip()
@@ -336,6 +338,7 @@ def reject(ldir: Path, root: Path, name: str, reason: str) -> tuple[int, dict]:
     with checks_lock(ldir, name):
         contract = load_contract(ldir, name)
         wt = _worktree(root, name)
+        gates.require_premise(ldir, name, read_records(ldir, name))
         head, dirty = worktree_state(wt, results)
         same = is_same_state(read_records(ldir, name), head, dirty)
         row = {"ts": iso_now(), "by": "main", "ok": False, "head": head, "dirty": dirty,
@@ -356,8 +359,22 @@ def extend(ldir: Path, name: str, n: int, agreed: str) -> tuple[int, dict]:
         return 0, row
 
 
+def premise(ldir: Path, name: str, text: str, who: str) -> tuple[int, dict]:
+    """前提の1文を記録する。by は "premise" にする (main の行にすると finish の照合が崩れる)。"""
+    _begin()
+    ldir = Path(ldir)
+    text = gates.validate_premise(text)
+    with checks_lock(ldir, name):
+        load_contract(ldir, name)
+        row = {"ts": iso_now(), "by": "premise", "who": who, "premise": text}
+        _append(ldir, name, row)
+        return 0, row
+
+
 def format_summary(row: dict, by: str) -> str:
     lines = []
+    if row.get("by") == "premise":
+        return f"前提を記録しました: {row['premise']}\n次の直しの前に、この前提が違えば結果が変わる観察を1つして確かめてください。"
     if row.get("by") == "human":
         return f"差し戻しの上限を {row['extend']} 回延ばしました。"
     lines.append("合格" if row["ok"] else "不合格")

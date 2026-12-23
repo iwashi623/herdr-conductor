@@ -3,7 +3,7 @@ from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 
-from core import check, gitutil, ledger
+from core import check, gates, gitutil, ledger
 from core.errors import ConductorError, ContractMismatch, ContractMissing, UsageError
 
 FINISH_STATUSES = ("完了", "PR作成済み", "中止")
@@ -99,6 +99,14 @@ def run(opts: FinishOptions, host) -> dict:
                 f"{worktree} に未コミットの変更があります。コミットするか破棄してから再実行してください。\n{st.stdout}")
 
     verify = owned and opts.status in ("完了", "PR作成済み")
+    # 証拠の関門は worktree の有無によらない。片付け済みの行の更新には掛けない
+    finished_before = not row.tab and row.status in FINISH_STATUSES
+    if opts.status in ("完了", "PR作成済み") and not finished_before:
+        if opts.skip_checks:
+            if gates.gated(ldir, opts.name) is not None:
+                warnings.append("完了の証拠の確認を飛ばしました (--skip-checks)。")
+        else:
+            gates.require_evidence(ldir, opts.name, [worktree, root] if owned else [root])
     with ExitStack() as stack:
         if verify and opts.skip_checks:
             warnings.append("照合を飛ばしました (--skip-checks)。")

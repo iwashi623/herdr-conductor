@@ -97,6 +97,15 @@ class FinishCliTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("照合を飛ばしました", r.stderr)
 
+    def test_missing_evidence_exits_7(self):
+        self.add_worker()
+        (self.ldir / "tasks" / "auth-fix.md").write_text("## 確かめ方\n- 受け取るもの: なし\n", encoding="utf-8")
+        r = self.run_finish()
+        self.assertEqual(r.returncode, 7, r.stderr)
+        self.assertIn("証拠", r.stderr)
+        self.assertEqual(self.calls(), [])
+        self.assertEqual(self.row().status, "作業中")
+
     def test_worker_role_exits_2(self):
         self.add_worker()
         r = self.run_finish("--skip-checks", env_extra={"CONDUCTOR_ROLE": "worker"})

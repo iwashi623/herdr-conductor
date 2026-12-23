@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ワーカーの検査: 契約の checks を実行して記録する。--reject / --extend は記録だけ足す。"""
+"""ワーカーの検査: 契約の checks を実行して記録する。--reject / --extend / --premise は記録だけ足す。"""
 import argparse
 import os
 import signal
@@ -36,6 +36,7 @@ def main(argv=None) -> int:
     g.add_argument("--by", choices=("worker", "main"), default=None)
     g.add_argument("--reject", default=None)
     g.add_argument("--extend", type=int, default=None)
+    g.add_argument("--premise", default=None)
     p.add_argument("--agreed", default=None)
     args = p.parse_args(argv)
     is_worker = env.get("CONDUCTOR_ROLE") == "worker"
@@ -58,6 +59,9 @@ def main(argv=None) -> int:
         if args.extend is not None:
             code, row = core_check.extend(ldir, args.name, args.extend, args.agreed)
             by = "human"
+        elif args.premise is not None:
+            code, row = core_check.premise(ldir, args.name, args.premise,
+                                           "worker" if is_worker else "main")
         elif args.reject is not None:
             code, row = core_check.reject(ldir, root, args.name, args.reject)
         else:
