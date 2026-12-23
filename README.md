@@ -25,6 +25,8 @@ git clone https://github.com/iwashi623/herdr-conductor.git ~/.claude/skills/cond
 herdr plugin link ~/.claude/skills/conductor/hosts/herdr-plugin
 ```
 
+`.claude-plugin/plugin.json` があるので、この場所に置くと `conductor` のスキルと一緒に `conductor:prove-it-works` などの原則のスキルも、新しいセッションから読み込まれます。設定の変更は要りません。
+
 次に、`~/.claude/settings.json` を編集します。compact か clear のあとに台帳の内容をメインへ入れ直す SessionStart フックは必須です。statusLine は任意で、コンテキストの使用率を画面の下に出します。
 
 ```json
@@ -95,6 +97,12 @@ herdr のペインで Claude Code を起動し、そのセッションで `/cond
 - `check.py`: ワーカーの成果を契約の検査で確かめます
 - `reinject.py`: compact や clear のあとに、台帳の内容をメインへ入れ直します(SessionStart フック)
 - `statusline.py`: コンテキストの使用率を1行で出します。自動 compact の窓(`modelSettings.<モデル>.autoCompactWindow`)があればそれに対する割合、なければモデルのコンテキストウィンドウに対する割合で、`/context` の表示と揃います
+
+- `skills/`: 原則と操作を1つずつに分けたスキルです。`playbooks/` は手順です
+
+指示書に `## 確かめ方` の節があるワーカーは、完了の証拠(`results/<名前>.evidence.md`)がないと `finish.py` で閉じられず、差し戻しが2回続くと前提の1文を書くまで `check.py` が進みません。どちらも終了コード7です。節のない指示書は今までどおりです。
+
+原則の分け方と考え方は、[pstack](https://github.com/cursor/plugins/tree/main/pstack)(MIT)を参考にしました。文章は書き直しています。
 
 設計の背景は [DESIGN.md](DESIGN.md) と [DESIGN-3.md](DESIGN-3.md) にあります。
 

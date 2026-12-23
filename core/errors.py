@@ -33,3 +33,9 @@ class ContractMismatch(ConductorError):
 
 class LockBusy(ConductorError):
     exit_code = 6
+
+
+class GateClosed(ConductorError):
+    """先へ進むための記録 (証拠、前提の1文) が足りない。"""
+
+    exit_code = 7
